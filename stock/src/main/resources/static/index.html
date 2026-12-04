@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Paramètres du stock</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --beton: #ECEEEB;
+            --papier: #F8F9F7;
+            --encre: #1E2624;
+            --encre-douce: #5B6662;
+            --filet: #C9CFCA;
+            --signal: #F5B800;
+            --ok: #2E7D4F;
+            --erreur: #B3392B;
+            --titre: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+            --texte: "Source Sans 3", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        * { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0;
+            background: var(--beton);
+            color: var(--encre);
+            font-family: var(--texte);
+            font-size: 1.0625rem;
+            line-height: 1.5;
+            border-top: 8px solid var(--signal);
+        }
+        main { max-width: 880px; margin: 0 auto; padding: 48px 20px 96px; }
+
+        h1, h2 { font-family: var(--titre); font-variation-settings: "wdth" 75; font-weight: 800; line-height: 1.05; margin: 0; }
+        h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); letter-spacing: -0.01em; }
+        .intro { margin: 14px 0 0; max-width: 52ch; color: var(--encre-douce); font-size: 1.1rem; }
+
+        section { margin-top: 56px; }
+        h2 { font-size: 1.9rem; }
+        .sous-titre { margin: 6px 0 0; color: var(--encre-douce); max-width: 56ch; }
+        .liste { margin-top: 18px; border-bottom: 1px solid var(--filet); }
+
+        .reglage {
+            padding: 22px 0 24px;
+            border-top: 1px solid var(--filet);
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 10px 36px;
+            align-items: start;
+        }
+        .desc { font-size: 1.12rem; font-weight: 600; max-width: 46ch; }
+        .code { margin-top: 2px; font-size: .85rem; color: var(--encre-douce); }
+
+        .saisie { display: flex; align-items: baseline; gap: 10px; justify-content: flex-end; min-height: 2.6rem; }
+        .saisie input[type=number], .saisie input[type=text] {
+            font: inherit; font-family: var(--titre); font-variation-settings: "wdth" 80; font-weight: 800;
+            font-size: 2rem; line-height: 1.1; color: var(--encre);
+            width: 6.2ch; text-align: right; padding: 2px 6px;
+            background: var(--papier); border: 1.5px solid var(--filet); border-radius: 3px;
+        }
+        .saisie input[type=text] { width: 16ch; text-align: left; font-size: 1.2rem; font-family: var(--texte); font-weight: 600; font-variation-settings: normal; }
+        .saisie input:focus-visible, button:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+        .saisie input:focus-visible { border-color: var(--encre); }
+        .unite { color: var(--encre-douce); }
+
+        /* interrupteur */
+        .interrupteur {
+            all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 12px; font-weight: 600;
+        }
+        .interrupteur:focus-visible { outline: 3px solid var(--signal); outline-offset: 4px; border-radius: 4px; }
+        .piste { width: 52px; height: 28px; border-radius: 14px; background: var(--filet); position: relative; transition: background .15s; flex: none; }
+        .piste::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--papier); box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+        .interrupteur[aria-checked=true] .piste { background: var(--ok); }
+        .interrupteur[aria-checked=true] .piste::after { transform: translateX(24px); }
+        .etat { min-width: 6.5ch; }
+
+        /* jauge */
+        .jauge { grid-column: 1 / -1; margin-top: 4px; max-width: 560px; }
+        .rail { position: relative; height: 8px; background: var(--filet); border-radius: 2px; }
+        .remplissage { position: absolute; left: 0; top: 0; bottom: 0; background: var(--signal); border-radius: 2px; transition: width .25s ease-out; }
+        .jauge.hors .remplissage { background: var(--erreur); }
+        .repere { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--encre); }
+        .bornes { display: flex; justify-content: space-between; margin-top: 8px; font-size: .85rem; color: var(--encre-douce); position: relative; }
+        .legende { margin-top: 4px; font-size: .85rem; color: var(--encre-douce); font-style: italic; }
+        .saisie-groupe { display: inline-flex; align-items: baseline; gap: 10px; }
+
+
+        .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 2.2rem; }
+        button.action { font: inherit; font-weight: 600; border-radius: 3px; padding: 8px 16px; cursor: pointer; border: 1.5px solid var(--encre); }
+        button.enregistrer { background: var(--encre); color: var(--papier); }
+        button.annuler { background: transparent; color: var(--encre); }
+        button.action:disabled { opacity: .5; cursor: progress; }
+        button.lien { all: unset; cursor: pointer; color: var(--encre-douce); text-decoration: underline; text-underline-offset: 3px; font-size: .95rem; }
+        button.lien[hidden] { display: none; }
+        button.lien:hover { color: var(--encre); }
+        button.lien:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+        .retour { font-weight: 600; }
+        .retour.ok { color: var(--ok); }
+        .retour.ko { color: var(--erreur); }
+
+        .probleme { margin-top: 40px; padding: 18px 20px; border-left: 6px solid var(--erreur); background: var(--papier); max-width: 60ch; }
+        .probleme p { margin: 0 0 6px; }
+
+        @media (max-width: 640px) {
+            main { padding-top: 32px; }
+            .reglage { grid-template-columns: 1fr; }
+            .saisie { justify-content: flex-start; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .remplissage, .piste, .piste::after { transition: none; }
+        }
+    </style>
+</head>
+<body>
+<main id="app">
+    <h1>Paramètres du stock</h1>
+    <p class="intro">Réglez les règles qui s'appliquent à la réception, aux sorties et aux ajustements. Un changement compte dès qu'il est enregistré.</p>
+    <div id="contenu"><p>Chargement…</p></div>
+</main>
+
+<script>
+    const API = '/api/parametres';
+    const contenu = document.getElementById('contenu');
+
+    const ORDRE = ['Réception', 'Sortie', 'Ajustement'];
+    const SOUS_TITRES = {
+        'Réception': "Ce qui se passe quand la marchandise arrive.",
+        'Sortie': "Quand une sortie de stock doit passer par un responsable.",
+        'Ajustement': "Casse, rebut et écarts d'inventaire."
+    };
+    const UNITES = { QUANTITE: 'unités' };
+
+    function el(tag, props = {}, ...enfants) {
+        const n = document.createElement(tag);
+        for (const [k, v] of Object.entries(props)) {
+            if (k === 'class') n.className = v;
+            else if (k === 'aria') for (const [a, b] of Object.entries(v)) n.setAttribute('aria-' + a, b);
+            else n[k] = v;
+        }
+        enfants.flat().forEach(c => c != null && n.append(c));
+        return n;
+    }
+
+    async function lireErreur(rep) {
+        try {
+            const j = await rep.json();
+            if (j.erreur) return j.erreur;
+        } catch (e) { /* corps vide ou non JSON */ }
+        if (rep.status === 400) return 'La valeur ne peut pas être vide.';
+        if (rep.status === 404) return "Ce paramètre n'existe plus. Rechargez la page.";
+        return 'Le serveur a répondu avec une erreur ' + rep.status + '.';
+    }
+
+    async function envoyer(code, valeur) {
+        const rep = await fetch(API + '/' + encodeURIComponent(code), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ valeur })
+        });
+        if (!rep.ok) throw new Error(await lireErreur(rep));
+        return rep.json();
+    }
+
+    function formaterDefaut(p) {
+        if (p.type === 'BOOLEEN') return p.valeurParDefaut === 'true' ? 'activé' : 'désactivé';
+        return p.valeurParDefaut + (p.unite ? ' ' + (UNITES[p.unite] || p.unite.toLowerCase()) : '');
+    }
+
+
+    function creerChamp(p, surChangement) {
+        if (p.type === 'BOOLEEN') {
+            const etat = el('span', { class: 'etat' });
+            const bouton = el('button', { class: 'interrupteur', type: 'button', aria: { checked: 'false' } },
+                el('span', { class: 'piste' }), etat);
+            bouton.setAttribute('role', 'switch');
+            const ecrire = v => {
+                const actif = v === 'true';
+                bouton.setAttribute('aria-checked', String(actif));
+                etat.textContent = actif ? 'Activé' : 'Désactivé';
+            };
+            bouton.onclick = () => { ecrire(String(bouton.getAttribute('aria-checked') !== 'true')); surChangement(); };
+            ecrire(p.valeur);
+            return { noeud: bouton, lire: () => bouton.getAttribute('aria-checked'), ecrire };
+        }
+        const nombre = p.type === 'ENTIER' || p.type === 'DECIMAL';
+        const saisie = el('input', { type: nombre ? 'number' : 'text', value: p.valeur });
+        if (nombre) {
+            saisie.step = p.type === 'ENTIER' ? '1' : 'any';
+            saisie.inputMode = p.type === 'ENTIER' ? 'numeric' : 'decimal';
+        }
+        saisie.setAttribute('aria-label', p.description);
+        saisie.oninput = surChangement;
+        const unite = p.unite ? el('span', { class: 'unite', textContent: UNITES[p.unite] || p.unite.toLowerCase() }) : null;
+        return {
+            noeud: el('span', { class: 'saisie-groupe' }, saisie, unite),
+            lire: () => saisie.value,
+            ecrire: v => { saisie.value = v; }
+        };
+    }
+
+    function creerJauge(p) {
+        const min = Number(p.valeurMin), max = Number(p.valeurMax);
+
+        const log = (max - min) > 1000;
+        const pos = v => {
+            if (v <= min) return 0;
+            if (v >= max) return 100;
+            const t = log ? Math.log1p(v - min) / Math.log1p(max - min) : (v - min) / (max - min);
+            return t * 100;
+        };
+        const remplissage = el('div', { class: 'remplissage' });
+        const posDefaut = pos(Number(p.valeurParDefaut));
+        const rail = el('div', { class: 'rail' }, remplissage, el('div', { class: 'repere', style: 'left:' + posDefaut + '%' }));
+        const bornes = el('div', { class: 'bornes' },
+            el('span', { textContent: String(p.valeurMin) }), el('span', { textContent: String(p.valeurMax) }));
+        const legende = el('div', { class: 'legende',
+            textContent: 'Le trait marque la valeur par défaut (' + p.valeurParDefaut + ').' + (log ? " L'échelle est logarithmique." : '') });
+        const noeud = el('div', { class: 'jauge' }, rail, bornes, legende);
+        noeud.setAttribute('aria-hidden', 'true');
+        const maj = texte => {
+            const v = Number(texte);
+            const valide = texte !== '' && !Number.isNaN(v);
+            remplissage.style.width = valide ? pos(v) + '%' : '0%';
+            noeud.classList.toggle('hors', valide && (v < min || v > max));
+        };
+        return { noeud, maj };
+    }
+
+    function creerReglage(p) {
+        let enregistre = p.valeur;
+        let minuteur = null;
+
+        const retour = el('span', { class: 'retour' });
+        retour.setAttribute('role', 'status');
+        const bEnregistrer = el('button', { class: 'action enregistrer', type: 'button', textContent: 'Enregistrer' });
+        const bAnnuler = el('button', { class: 'action annuler', type: 'button', textContent: 'Annuler' });
+        const bDefaut = el('button', { class: 'lien', type: 'button', textContent: 'Remettre la valeur par défaut (' + formaterDefaut(p) + ')' });
+        const actions = el('div', { class: 'actions' }, bEnregistrer, bAnnuler, bDefaut, retour);
+
+        const jauge = (p.valeurMin != null && p.valeurMax != null && (p.type === 'ENTIER' || p.type === 'DECIMAL')) ? creerJauge(p) : null;
+        const champ = creerChamp(p, rafraichir);
+
+        function rafraichir() {
+            const courant = champ.lire();
+            const modifie = courant.trim() !== enregistre;
+            bEnregistrer.hidden = bAnnuler.hidden = !modifie;
+            bDefaut.hidden = p.type === 'BOOLEEN' || courant.trim() === p.valeurParDefaut;
+            if (jauge) jauge.maj(courant);
+            if (modifie) { retour.textContent = ''; retour.className = 'retour'; }
+        }
+
+        function afficher(texte, classe, duree) {
+            clearTimeout(minuteur);
+            retour.textContent = texte; retour.className = 'retour ' + classe;
+            if (duree) minuteur = setTimeout(() => { retour.textContent = ''; retour.className = 'retour'; }, duree);
+        }
+
+        bAnnuler.onclick = () => { champ.ecrire(enregistre); rafraichir(); };
+        bDefaut.onclick = () => { champ.ecrire(p.valeurParDefaut); rafraichir(); };
+        bEnregistrer.onclick = async () => {
+            bEnregistrer.disabled = bAnnuler.disabled = true;
+            try {
+                const maj = await envoyer(p.code, champ.lire());
+                enregistre = maj.valeur; champ.ecrire(maj.valeur); rafraichir();
+                afficher('Enregistré', 'ok', 3500);
+            } catch (e) {
+                afficher(e.message, 'ko');
+            } finally {
+                bEnregistrer.disabled = bAnnuler.disabled = false;
+            }
+        };
+
+        const ligne = el('div', { class: 'reglage' },
+            el('div', {},
+                el('div', { class: 'desc', textContent: p.description }),
+                el('div', { class: 'code', textContent: p.code })),
+            el('div', { class: 'saisie' }, champ.noeud),
+            jauge ? jauge.noeud : null,
+            actions);
+        rafraichir();
+        return ligne;
+    }
+
+    async function charger() {
+        try {
+            const rep = await fetch(API);
+            if (!rep.ok) throw new Error(await lireErreur(rep));
+            const liste = await rep.json();
+            const groupes = {};
+            liste.forEach(p => (groupes[p.processus] ||= []).push(p));
+            const noms = Object.keys(groupes).sort((a, b) => {
+                const ia = ORDRE.indexOf(a), ib = ORDRE.indexOf(b);
+                return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+            });
+            contenu.replaceChildren(...noms.map(nom => el('section', {},
+                el('h2', { textContent: nom }),
+                SOUS_TITRES[nom] ? el('p', { class: 'sous-titre', textContent: SOUS_TITRES[nom] }) : null,
+                el('div', { class: 'liste' }, groupes[nom].sort((a, b) => a.code.localeCompare(b.code)).map(creerReglage)))));
+        } catch (e) {
+            contenu.replaceChildren(el('div', { class: 'probleme' },
+                el('p', { textContent: 'Impossible de charger les paramètres.' }),
+                el('p', { textContent: "Vérifiez que l'application est démarrée, puis rechargez la page. Détail : " + e.message })));
+        }
+    }
+    charger();
+</script>
+</body>
+</html>
