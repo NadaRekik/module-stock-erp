@@ -14,7 +14,7 @@ class Parametre(models.Model):
 
     def __str__(self):
         return f"{self.code} = {self.valeur}"
-    
-class Meta:
-    verbose_name = "Paramètre"
-    verbose_name_plural = "Paramètres"
+
+    class Meta:
+        verbose_name = "Paramètre"
+        verbose_name_plural = "Paramètres"
