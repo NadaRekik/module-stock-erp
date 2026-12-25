@@ -18,3 +18,11 @@ class Parametre(models.Model):
     class Meta:
         verbose_name = "Paramètre"
         verbose_name_plural = "Paramètres"
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(code='') & ~models.Q(valeur=''),
+                name='parametre_code_valeur_remplis'),
+            models.CheckConstraint(
+                condition=models.Q(type_valeur__in=['bool', 'decimal']),
+                name='parametre_type_valide'),
+        ]

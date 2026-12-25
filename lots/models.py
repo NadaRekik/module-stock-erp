@@ -32,4 +32,8 @@ class Lot(models.Model):
                 fields=['article', 'numero_lot'],
                 name='lot_unique_par_article',
             ),
+            models.CheckConstraint(
+                condition=~models.Q(numero_lot=''), name='lot_numero_non_vide'),
+            models.CheckConstraint(
+                condition=models.Q(quantite__gte=0), name='lot_quantite_positive'),
         ]

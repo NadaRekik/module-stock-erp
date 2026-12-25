@@ -1,0 +1,10 @@
+<table class="table table-striped">
+  <thead><tr><th>Code</th><th>Description</th><th>Capacité</th><th>Occupé</th><th>Libre</th></tr></thead>
+  <tbody>
+    {% for e in emplacements %}
+    <tr><td>{{ e.code }}</td><td>{{ e.description }}</td><td>{{ e.capacite|floatformat:"-3" }}</td><td>{{ e.occupe|floatformat:"-3" }}</td><td>{{ e.libre|floatformat:"-3" }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5">Aucun emplacement.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

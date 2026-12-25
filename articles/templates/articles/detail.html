@@ -1,0 +1,20 @@
+{% extends 'articles/base.html' %}
+{% block titre %}{{ article.reference }}{% endblock %}
+{% block contenu %}
+<h1>{{ article }}</h1>
+<p>Catégorie : {{ article.categorie|default:"non renseignée" }}<br>
+   Stock actuel : {{ article.stock_actuel|floatformat:"-3" }} {{ article.get_unite_display }}<br>
+   Seuil minimum : {{ article.seuil_minimum|floatformat:"-3" }}</p>
+{% if est_responsable %}<a class="btn btn-primary" href="{% url 'articles:modifier' article.pk %}">Modifier</a>{% endif %}
+<h2 class="h4 mt-4">Historique de la fiche</h2>
+<table class="table">
+  <thead><tr><th>Date</th><th>Champ</th><th>Avant</th><th>Après</th><th>Par</th></tr></thead>
+  <tbody>
+    {% for h in historique %}
+    <tr><td>{{ h.date|date:"d/m/Y H:i" }}</td><td>{{ h.champ }}</td><td>{{ h.ancienne_valeur }}</td><td>{{ h.nouvelle_valeur }}</td><td>{{ h.utilisateur }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5">Aucune modification.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

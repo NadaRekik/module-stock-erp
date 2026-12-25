@@ -1,0 +1,16 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Mouvements{% endblock %}
+{% block contenu %}
+<h1>Mouvements de stock</h1>
+<p class="text-muted">Les 200 derniers.</p>
+<table class="table table-striped">
+  <thead><tr><th>Date</th><th>Type</th><th>Article</th><th>Lot</th><th>Emplacement</th><th>Quantité</th><th>Document</th><th>Par</th></tr></thead>
+  <tbody>
+    {% for m in mouvements %}
+    <tr><td>{{ m.date|date:"d/m/Y H:i" }}</td><td>{{ m.get_type_mouvement_display }}</td><td>{{ m.article.reference }}</td><td>{{ m.lot.numero_lot }}</td><td>{{ m.emplacement|default_if_none:"" }}</td><td>{{ m.quantite|floatformat:"-3" }}</td><td>{{ m.reference }}</td><td>{{ m.utilisateur }}</td></tr>
+    {% empty %}
+    <tr><td colspan="8">Aucun mouvement.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
