@@ -1,0 +1,31 @@
+{% extends 'articles/base.html' %}
+{% block titre %}{{ reception }}{% endblock %}
+{% block contenu %}
+<h1>{{ reception }}</h1>
+<p>Fournisseur : {{ reception.fournisseur }}<br>
+   Commande d'achat : {{ reception.numero_commande }}<br>
+   Avis d'expédition : {{ reception.numero_avis }}<br>
+   Statut : <strong>{{ reception.get_statut_display }}</strong>
+   {% if reception.date_reception %}<br>Reçue le {{ reception.date_reception|date:"d/m/Y H:i" }}{% endif %}</p>
+{% if reception.motif_ecart %}<div class="alert alert-warning">Écart : {{ reception.motif_ecart }}</div>{% endif %}
+{% if est_magasinier and a_traiter %}<a class="btn btn-primary mb-3" href="{% url 'receptions:etape' reception.pk %}">Continuer</a>{% endif %}
+{% if est_magasinier and reception.statut == 'RECUE' %}<a class="btn btn-primary mb-3" href="{% url 'receptions:rangement_liste' %}">Ranger la marchandise</a>{% endif %}
+<table class="table">
+  <thead><tr><th>Article</th><th>Commandé</th><th>Annoncé (avis)</th><th>Rapprochement</th><th>Reçu</th><th>État</th><th>Lot</th><th>Emplacement</th></tr></thead>
+  <tbody>
+    {% for l in lignes %}
+    <tr>
+      <td>{{ l.article }}</td>
+      <td>{{ l.quantite_commandee|floatformat:"-3" }}</td>
+      <td>{{ l.quantite_annoncee|floatformat:"-3" }}</td>
+      <td>{% if l.ecart_documents %}<span class="badge text-bg-warning">Écart {{ l.ecart_documents|floatformat:"-3" }}</span>{% else %}<span class="badge text-bg-success">OK</span>{% endif %}</td>
+      <td>{% if l.quantite_recue is not None %}{{ l.quantite_recue|floatformat:"-3" }}{% endif %}</td>
+      <td>{% if l.quantite_recue is not None %}{{ l.get_etat_display }}{% endif %}</td>
+      <td>{{ l.numero_lot }}{% if l.date_peremption %} ({{ l.date_peremption|date:"d/m/Y" }}){% endif %}</td>
+      <td>{{ l.emplacement|default_if_none:"" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% for n in reception.notifications.all %}<p class="text-muted">{{ n.date|date:"d/m/Y H:i" }}, notification {{ n.get_destinataire_display }} : {{ n.message }}</p>{% endfor %}
+{% endblock %}

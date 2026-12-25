@@ -1,0 +1,27 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Articles{% endblock %}
+{% block contenu %}
+<h1>Articles</h1>
+<form class="d-flex gap-2 mb-3" method="get">
+  <input class="form-control" name="q" value="{{ recherche }}" placeholder="Référence, désignation ou catégorie" aria-label="Rechercher">
+  <button class="btn btn-secondary" type="submit">Rechercher</button>
+  {% if est_responsable %}<a class="btn btn-primary text-nowrap" href="{% url 'articles:creer' %}">Nouvel article</a>{% endif %}
+</form>
+<table class="table table-striped">
+  <thead><tr><th>Référence</th><th>Désignation</th><th>Catégorie</th><th>Stock</th><th>Seuil</th><th></th></tr></thead>
+  <tbody>
+    {% for a in articles %}
+    <tr>
+      <td><a href="{% url 'articles:detail' a.pk %}">{{ a.reference }}</a></td>
+      <td>{{ a.designation }}</td>
+      <td>{{ a.categorie }}</td>
+      <td>{{ a.stock_actuel|floatformat:"-3" }} {{ a.get_unite_display }}</td>
+      <td>{{ a.seuil_minimum|floatformat:"-3" }}</td>
+      <td>{% if a.seuil_atteint %}<span class="badge text-bg-warning">Seuil atteint</span>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Aucun article.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

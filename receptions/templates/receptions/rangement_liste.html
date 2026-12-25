@@ -1,0 +1,34 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Mise en stock{% endblock %}
+{% block contenu %}
+<h1>Mise en stock</h1>
+<table class="table table-striped">
+  <thead><tr><th>Bon</th><th>Article</th><th>Lot</th><th>Quantité</th><th></th></tr></thead>
+  <tbody>
+    {% for l in lignes %}
+    <tr>
+      <td>{{ l.reception }}</td><td>{{ l.article }}</td><td>{{ l.numero_lot }}</td><td>{{ l.quantite_recue|floatformat:"-3" }}</td>
+      <td>{% if l.derogation_en_attente %}<span class="badge text-bg-warning">Dérogation en attente</span>{% elif est_magasinier %}<a class="btn btn-sm btn-primary" href="{% url 'receptions:ranger' l.pk %}">Ranger</a>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">Rien à ranger.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if est_responsable and derogations %}
+<h2 class="h4">Dérogations de capacité à examiner</h2>
+<table class="table">
+  <thead><tr><th>Article</th><th>Quantité</th><th>Emplacement</th><th>Demandée par</th><th></th></tr></thead>
+  <tbody>
+    {% for d in derogations %}
+    <tr>
+      <td>{{ d.ligne.article }}</td><td>{{ d.ligne.quantite_recue|floatformat:"-3" }}</td><td>{{ d.emplacement }}</td><td>{{ d.demandeur }}</td>
+      <td><form method="post" action="{% url 'receptions:derogation_decider' d.pk %}">{% csrf_token %}
+        <button class="btn btn-sm btn-success" name="decision" value="accorder">Accorder</button>
+        <button class="btn btn-sm btn-danger" name="decision" value="refuser">Refuser</button></form></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

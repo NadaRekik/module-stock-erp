@@ -1,0 +1,16 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Ranger{% endblock %}
+{% block contenu %}
+<h1>Ranger {{ ligne.article }}</h1>
+<p>Quantité : {{ ligne.quantite_recue|floatformat:"-3" }} {{ ligne.article.get_unite_display }}</p>
+{% if proposition %}<div class="alert alert-info">Emplacement proposé : <strong>{{ proposition }}</strong> ({{ proposition.libre|floatformat:"-3" }} libres)</div>
+{% else %}<div class="alert alert-warning">Aucun emplacement n'a assez de place. Choisis-en un : une dérogation sera demandée au responsable.</div>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary" type="submit">Confirmer</button>
+  <a class="btn btn-secondary" href="{% url 'receptions:rangement_liste' %}">Annuler</a>
+</form>
+<h2 class="h4 mt-4">Capacité des emplacements</h2>
+{% include 'receptions/_capacites.html' %}
+{% endblock %}
