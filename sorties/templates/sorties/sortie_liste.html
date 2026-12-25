@@ -1,0 +1,25 @@
+{% extends 'sorties/base.html' %}
+{% block contenu %}
+  <h1>Sorties</h1>
+  <a class="btn btn-primary mb-3" href="{% url 'sorties:sortie_creer' %}">Nouvelle sortie</a>
+  <table class="table table-striped">
+    <tr><th>N°</th><th>Article</th><th>Quantité</th><th>Demandeur</th><th>Statut</th><th>Actions</th></tr>
+    {% for s in sorties %}
+    <tr>
+      <td>{{ s.pk }}</td><td>{{ s.article }}</td><td>{{ s.quantite|floatformat:0 }}</td>
+      <td>{{ s.demandeur }}</td><td>{{ s.get_statut_display }}</td>
+      <td class="d-flex gap-2">
+        {% if s.statut == 'EN_ATTENTE' %}
+          <form method="post" action="{% url 'sorties:sortie_approuver' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-success">Approuver</button></form>
+          <form method="post" action="{% url 'sorties:sortie_refuser' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-danger">Refuser</button></form>
+        {% elif s.statut == 'APPROUVEE' %}
+          <a class="btn btn-sm btn-secondary" href="{% url 'sorties:sortie_bon' s.pk %}">Bon de sortie</a>
+          <form method="post" action="{% url 'sorties:sortie_confirmer' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-primary">Confirmer</button></form>
+        {% elif s.statut == 'CONFIRMEE' %}
+          <a class="btn btn-sm btn-secondary" href="{% url 'sorties:sortie_bon' s.pk %}">Bon de sortie</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="6">Aucune sortie.</td></tr>{% endfor %}
+  </table>
+{% endblock %}
