@@ -1,0 +1,23 @@
+{% extends 'sorties/base.html' %}
+{% block contenu %}
+  <h1>Retours</h1>
+  <a class="btn btn-primary mb-3" href="{% url 'sorties:retour_creer' %}">Nouveau retour</a>
+  <table class="table table-striped">
+    <tr><th>N°</th><th>Sortie d'origine</th><th>Quantité</th><th>Motif</th><th>Statut</th><th>Actions</th></tr>
+    {% for r in retours %}
+    <tr>
+      <td>{{ r.pk }}</td><td>{{ r.sortie }}</td><td>{{ r.quantite|floatformat:0 }}</td>
+      <td>{{ r.motif }}</td><td>{{ r.get_statut_display }}</td>
+      <td class="d-flex gap-2">
+        {% if r.statut == 'DEMANDE' %}
+          <form method="post" action="{% url 'sorties:retour_decider' r.pk 'accepter' %}">{% csrf_token %}<button class="btn btn-sm btn-success">Accepter</button></form>
+          <form method="post" action="{% url 'sorties:retour_decider' r.pk 'refuser' %}">{% csrf_token %}<button class="btn btn-sm btn-danger">Refuser</button></form>
+        {% elif r.statut == 'ACCEPTE' %}
+          <form method="post" action="{% url 'sorties:retour_controler' r.pk 'bon' %}">{% csrf_token %}<button class="btn btn-sm btn-primary">Bon état</button></form>
+          <form method="post" action="{% url 'sorties:retour_controler' r.pk 'mauvais' %}">{% csrf_token %}<button class="btn btn-sm btn-warning">Rebut</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="6">Aucun retour.</td></tr>{% endfor %}
+  </table>
+{% endblock %}

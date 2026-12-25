@@ -54,3 +54,62 @@ class Reservation(models.Model):
 
     def __str__(self):
         return f"Réservation {self.pk} - {self.article} ({self.quantite_reservee})"
+
+class Sortie(models.Model):
+    """Demande de sortie de stock, avec validation au-delà d'un seuil."""
+
+    STATUTS = [
+        ('EN_ATTENTE', 'En attente de validation'),
+        ('APPROUVEE', 'Approuvée, à préparer'),
+        ('REFUSEE', 'Refusée'),
+        ('CONFIRMEE', 'Confirmée'),
+    ]
+    EN_COURS = ('EN_ATTENTE', 'APPROUVEE')
+
+    article = models.ForeignKey('articles.Article', on_delete=models.PROTECT,
+                                related_name='sorties')
+    quantite = models.DecimalField("Quantité", max_digits=12, decimal_places=3)
+    motif = models.CharField(max_length=255, blank=True)
+    reservation = models.ForeignKey(Reservation, on_delete=models.PROTECT,
+                                    null=True, blank=True, related_name='sorties')
+    statut = models.CharField(max_length=10, choices=STATUTS)
+    demandeur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                  related_name='sorties_demandees')
+    validateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                   null=True, blank=True,
+                                   related_name='sorties_validees')
+    date_creation = models.DateTimeField(auto_now_add=True)
+    date_confirmation = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-date_creation']
+
+    def __str__(self):
+        return f"BS-{self.pk} - {self.article} ({self.quantite:.0f})"
+
+
+class Retour(models.Model):
+    """Retour d'articles issus d'une sortie confirmée."""
+
+    STATUTS = [
+        ('DEMANDE', 'Demandé'),
+        ('ACCEPTE', 'Accepté, à contrôler'),
+        ('REFUSE', 'Refusé'),
+        ('EN_STOCK', 'Remis en stock'),
+        ('REBUT', 'Mis au rebut'),
+    ]
+
+    sortie = models.ForeignKey(Sortie, on_delete=models.PROTECT, related_name='retours')
+    quantite = models.DecimalField("Quantité", max_digits=12, decimal_places=3)
+    motif = models.CharField(max_length=255)
+    statut = models.CharField(max_length=10, choices=STATUTS, default='DEMANDE')
+    demandeur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                  related_name='retours')
+    date_creation = models.DateTimeField(auto_now_add=True)
+    date_controle = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-date_creation']
+
+    def __str__(self):
+        return f"BR-{self.pk} - {self.sortie.article} ({self.quantite:.0f})"

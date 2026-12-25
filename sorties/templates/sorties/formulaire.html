@@ -1,0 +1,9 @@
+{% extends 'sorties/base.html' %}
+{% block contenu %}
+  <h1>{{ titre }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-primary">Enregistrer</button>
+  </form>
+{% endblock %}

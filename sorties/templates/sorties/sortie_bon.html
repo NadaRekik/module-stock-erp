@@ -1,0 +1,10 @@
+{% extends 'sorties/base.html' %}
+{% block contenu %}
+  <h1>Bon de sortie BS-{{ sortie.pk }}</h1>
+  <p>Article : {{ sortie.article }}<br>
+     Quantité : {{ sortie.quantite|floatformat:0 }}<br>
+     Demandeur : {{ sortie.demandeur }}<br>
+     Motif : {{ sortie.motif|default:"-" }}<br>
+     Date : {{ sortie.date_creation|date:"d/m/Y H:i" }}</p>
+  <button class="btn btn-outline-dark d-print-none" onclick="window.print()">Imprimer</button>
+{% endblock %}

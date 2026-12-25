@@ -1,0 +1,23 @@
+{% extends 'sorties/base.html' %}
+{% block contenu %}
+  <h1>Réservations</h1>
+  <a class="btn btn-primary mb-3" href="{% url 'sorties:reservation_creer' %}">Nouvelle réservation</a>
+  <p>
+    <a href="?">Toutes</a>
+    {% for code, libelle in statuts %} | <a href="?statut={{ code }}">{{ libelle }}</a>{% endfor %}
+  </p>
+  <table class="table table-striped">
+    <tr><th>Article</th><th>Demandé</th><th>Réservé</th><th>Expiration</th><th>Statut</th><th></th></tr>
+    {% for r in reservations %}
+    <tr>
+      <td>{{ r.article }}</td><td>{{ r.quantite_demandee|floatformat:0 }}</td>
+      <td>{{ r.quantite_reservee|floatformat:0 }}</td>
+      <td>{{ r.date_expiration|date:"d/m/Y H:i" }}</td><td>{{ r.get_statut_display }}</td>
+      <td>{% if r.statut == 'ACTIVE' %}
+        <form method="post" action="{% url 'sorties:reservation_annuler' r.pk %}">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-danger">Annuler</button></form>
+      {% endif %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="6">Aucune réservation.</td></tr>{% endfor %}
+  </table>
+{% endblock %}
