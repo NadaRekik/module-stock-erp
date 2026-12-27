@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -113,3 +114,28 @@ class Transfert(models.Model):
             raise ValidationError("La source et la destination doivent être différentes.")
         if self.lot_id and self.lot.article_id != self.article_id:
             raise ValidationError("Ce lot n'appartient pas à cet article.")
+
+
+class Historique(models.Model):
+    """Qui a fait quoi et quand. Écrit par les actions, jamais modifié."""
+
+    date = models.DateTimeField(auto_now_add=True)
+    utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    type_objet = models.CharField(max_length=30)
+    objet_id = models.PositiveBigIntegerField()
+    libelle = models.CharField(max_length=200)
+    action = models.CharField(max_length=100)
+
+    class Meta:
+        ordering = ["-date", "-pk"]
+
+    @classmethod
+    def tracer(cls, utilisateur, objet, action):
+        cls.objects.create(
+            utilisateur=utilisateur, type_objet=type(objet).__name__, objet_id=objet.pk,
+            libelle=str(objet)[:200], action=action)
+
+    @classmethod
+    def de(cls, objet):
+        return cls.objects.filter(
+            type_objet=type(objet).__name__, objet_id=objet.pk).select_related("utilisateur")

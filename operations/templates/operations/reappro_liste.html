@@ -7,7 +7,7 @@
   <thead><tr><th>Demande</th><th>Quantité</th><th>Statut</th><th>Fournisseur</th><th>Livraison prévue</th></tr></thead>
   <tbody>
     {% for d in demandes %}
-    <tr><td><a href="{% url 'operations:demande' d.pk %}">{{ d }}</a></td><td>{{ d.quantite|floatformat:"-3" }}</td><td>{{ d.get_statut_display }}</td><td>{{ d.fournisseur }}</td><td>{{ d.date_livraison_prevue|date:"d/m/Y" }}</td></tr>
+    <tr><td><a href="{% url 'operations:demande' d.pk %}">{{ d }}</a></td><td>{{ d.quantite|floatformat:"-3" }}</td><td>{% include "operations/badge.html" with code=d.statut libelle=d.get_statut_display %}</td><td>{{ d.fournisseur }}</td><td>{{ d.date_livraison_prevue|date:"d/m/Y" }}</td></tr>
     {% empty %}
     <tr><td colspan="5">Aucune demande.</td></tr>
     {% endfor %}

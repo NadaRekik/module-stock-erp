@@ -132,3 +132,18 @@ class OperationsTests(TestCase):
     def test_pages_protegees(self):
         self.client.force_login(User.objects.create(username="simple"))
         self.assertEqual(self.client.get(reverse("operations:transferts")).status_code, 403)
+
+    def test_tableau_de_bord_historique_et_demo(self):
+        from django.core.management import call_command
+        chef = User.objects.create_superuser("chef", "c@c.tn", "x")
+        self.client.force_login(chef)
+        transfert = self.transfert(2)
+        url = reverse("operations:transfert", args=[transfert.pk])
+        self.client.post(url, {"action": "valider", "quantite": "2"})
+        self.assertContains(self.client.get(url), "Transfert envoyé")
+        self.assertContains(self.client.get(reverse("operations:tableau_de_bord")), "en transit")
+
+        call_command("demo", verbosity=0)
+        demo = Article.objects.get(reference="DEMO-1")
+        sorties.confirmer_sortie(sorties.creer_sortie(demo, 35, chef))
+        self.assertEqual(DemandeAchat.objects.get(article=demo).quantite, 100)

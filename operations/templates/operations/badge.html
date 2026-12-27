@@ -1,0 +1,1 @@
+<span class="badge {% if code == 'CLOTURE' or code == 'TERMINE' or code == 'RECUE' %}text-bg-success{% elif code == 'EN_TRANSIT' or code == 'COMMANDEE' %}text-bg-info{% elif code == 'ANNULE' or code == 'REFUSEE' %}text-bg-secondary{% elif code == 'NON_CONFORME' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ libelle }}</span>

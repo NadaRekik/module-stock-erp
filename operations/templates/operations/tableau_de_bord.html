@@ -1,0 +1,30 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Tableau de bord{% endblock %}
+{% block contenu %}
+<h1>Tableau de bord</h1>
+<div class="row g-3 mb-4">
+  <div class="col-md"><div class="card text-bg-warning"><div class="card-body"><div class="h2">{{ sous_minimum|length }}</div>Articles sous le minimum</div></div></div>
+  <div class="col-md"><div class="card text-bg-info"><div class="card-body"><div class="h2">{{ en_transit|length }}</div>Transferts en transit</div></div></div>
+  <div class="col-md"><div class="card text-bg-light"><div class="card-body"><div class="h2">{{ inventaires|length }}</div>Inventaires ouverts</div></div></div>
+  <div class="col-md"><div class="card text-bg-light"><div class="card-body"><div class="h2">{{ propositions|length }}</div>Propositions à valider</div></div></div>
+  <div class="col-md"><div class="card text-bg-danger"><div class="card-body"><div class="h2">{{ retards|length }}</div>Livraisons en retard</div></div></div>
+</div>
+<h2 class="h5">À traiter</h2>
+<ul class="list-group mb-4">
+  {% for a in sous_minimum %}<li class="list-group-item">Sous le minimum : {{ a }} ({{ a.stock_actuel|floatformat:"-3" }} / {{ a.seuil_minimum|floatformat:"-3" }})</li>{% endfor %}
+  {% for t in en_transit %}<li class="list-group-item"><a href="{% url 'operations:transfert' t.pk %}">{{ t }}</a> : en transit</li>{% endfor %}
+  {% for i in inventaires %}<li class="list-group-item"><a href="{% url 'operations:inventaire' i.pk %}">{{ i }}</a> : {{ i.get_statut_display }}</li>{% endfor %}
+  {% for d in propositions %}<li class="list-group-item"><a href="{% url 'operations:demande' d.pk %}">{{ d }}</a> : à valider</li>{% endfor %}
+  {% for d in retards %}<li class="list-group-item"><a href="{% url 'operations:demande' d.pk %}">{{ d }}</a> : livraison en retard</li>{% endfor %}
+</ul>
+<h2 class="h5">Dernières actions</h2>
+<table class="table table-sm">
+  <tbody>
+    {% for h in historique %}
+    <tr><td>{{ h.date|date:"d/m/Y H:i" }}</td><td>{{ h.utilisateur }}</td><td>{{ h.libelle }}</td><td>{{ h.action }}</td></tr>
+    {% empty %}
+    <tr><td>Aucune action enregistrée.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

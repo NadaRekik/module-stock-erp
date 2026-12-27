@@ -2,7 +2,7 @@
 {% block titre %}{{ inventaire }}{% endblock %}
 {% block contenu %}
 <h1>{{ inventaire }}</h1>
-<p>Statut : <strong>{{ inventaire.get_statut_display }}</strong></p>
+<p>Statut : {% include "operations/badge.html" with code=inventaire.statut libelle=inventaire.get_statut_display %}</p>
 {% if inventaire.statut == 'EN_COURS' %}
 <form class="mb-3" method="post">{% csrf_token %}<button class="btn btn-secondary" name="action" value="generer">Générer la fiche de comptage</button></form>
 {% endif %}
@@ -24,7 +24,7 @@
     </tbody>
   </table>
   <button class="btn btn-secondary" name="action" value="enregistrer">Enregistrer</button>
-  <button class="btn btn-primary" name="action" value="terminer">Terminer le comptage</button>
+  <button class="btn btn-primary" name="action" value="terminer" onclick="return confirm('Terminer le comptage ?')">Terminer le comptage</button>
 </form>
 {% else %}
 <table class="table table-striped">
@@ -36,7 +36,8 @@
   </tbody>
 </table>
 {% if inventaire.statut == 'A_VALIDER' and est_responsable %}
-<form method="post">{% csrf_token %}<button class="btn btn-success" name="action" value="valider">Valider les écarts</button></form>
+<form method="post">{% csrf_token %}<button class="btn btn-success" name="action" value="valider" onclick="return confirm('Valider les écarts et clôturer ?')">Valider les écarts</button></form>
 {% endif %}
 {% endif %}
+{% include "operations/historique.html" %}
 {% endblock %}
