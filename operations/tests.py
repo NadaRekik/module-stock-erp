@@ -1,37 +1,91 @@
+from datetime import timedelta
 from decimal import Decimal
 
+from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.utils import timezone
 
 from articles.models import Article
-from receptions.models import Emplacement, StockEmplacement
+from receptions.models import Emplacement, LigneReception, Reception, StockEmplacement
+from sorties import services as sorties
 
-from .models import Inventaire, LigneInventaire, Transfert
+from . import services
+from .models import DemandeAchat, Inventaire, LigneInventaire, Seuil, Transfert
 
 
 class OperationsTests(TestCase):
     def setUp(self):
         self.article = Article.objects.create(
-            reference="T1", designation="Test", stock_actuel=Decimal("10.5"))
+            reference="T1", designation="Test", stock_actuel=10, seuil_minimum=5)
         self.a = Emplacement.objects.create(code="A", capacite=100)
         self.b = Emplacement.objects.create(code="B", capacite=100)
-        StockEmplacement.objects.create(
-            emplacement=self.a, article=self.article, quantite=Decimal("10.5"))
+        StockEmplacement.objects.create(emplacement=self.a, article=self.article, quantite=10)
 
-    def test_ecart_decimal(self):
-        ligne = LigneInventaire.objects.create(
-            inventaire=Inventaire.objects.create(), article=self.article,
-            quantite_comptee=Decimal("8"))
-        self.assertEqual(ligne.ecart(), Decimal("-2.5"))
+    def stock(self, emplacement):
+        return emplacement.contenu.get().quantite
 
-    def test_transfert_deplace_le_stock(self):
-        Transfert.objects.create(
-            article=self.article, source=self.a, destination=self.b, quantite=Decimal("2.5"))
-        self.assertEqual(self.a.contenu.get().quantite, Decimal("8"))
-        self.assertEqual(self.b.contenu.get().quantite, Decimal("2.5"))
+    def transfert(self, quantite):
+        return Transfert.objects.create(
+            article=self.article, source=self.a, destination=self.b, quantite=quantite)
 
-    def test_transfert_refuse_si_stock_insuffisant(self):
+    def compter(self, inventaire, quantite):
+        inventaire.lignes.update(quantite_comptee=quantite)
+        return services.terminer_comptage(inventaire)
+
+    def test_inventaire_recomptage_une_seule_fois_puis_validation(self):
+        inventaire = Inventaire.objects.create()
+        self.assertEqual(services.generer_fiche(inventaire), 1)
+        self.assertEqual(self.compter(inventaire, 8).statut, "RECOMPTAGE")
+        self.assertEqual(self.compter(inventaire, 8).statut, "A_VALIDER")
+        self.assertEqual(services.valider_ecarts(inventaire).statut, "CLOTURE")
+
+    def test_inventaire_sans_ecart(self):
+        inventaire = Inventaire.objects.create()
+        services.generer_fiche(inventaire)
+        self.assertEqual(self.compter(inventaire, 10).statut, "CLOTURE")
+
+    def test_transfert_en_transit_puis_recu_avec_ecart(self):
+        transfert = services.valider_transfert(self.transfert(4))
+        self.assertEqual(self.stock(self.a), 6)
+        transfert.quantite_recue = 3
+        transfert.save()
+        self.assertEqual(services.recevoir_transfert(transfert).statut, "NON_CONFORME")
+        self.assertEqual(self.stock(self.b), 3)
+
+    def test_transfert_bloque_pendant_inventaire(self):
+        LigneInventaire.objects.create(
+            inventaire=Inventaire.objects.create(), article=self.article, emplacement=self.a)
         with self.assertRaises(ValidationError):
-            Transfert.objects.create(
-                article=self.article, source=self.a, destination=self.b, quantite=Decimal("20"))
-        self.assertEqual(self.a.contenu.get().quantite, Decimal("10.5"))
+            services.valider_transfert(self.transfert(1))
+
+    def test_transfert_refuse_si_reserve(self):
+        user = User.objects.create(username="u")
+        sorties.creer_reservation(self.article, 8, user, timezone.now() + timedelta(days=1))
+        with self.assertRaises(ValidationError):
+            services.valider_transfert(self.transfert(3))
+
+    def test_reappro_apres_sortie_jusqu_a_la_reception(self):
+        user = User.objects.create(username="u")
+        Seuil.objects.create(article=self.article, quantite_a_commander=20)
+        sorties.confirmer_sortie(sorties.creer_sortie(self.article, 6, user))
+        demande = DemandeAchat.objects.get()
+        self.assertEqual(demande.statut, "PROPOSEE")
+        with self.assertRaises(ValidationError):
+            services.decider_proposition(demande, True)
+        demande.fournisseur = "F"
+        demande.date_livraison_prevue = timezone.localdate() - timedelta(days=1)
+        demande.save()
+        services.decider_proposition(demande, True)
+        self.assertIsNotNone(services.relancer(demande).date_relance)
+        reception = Reception.objects.create(
+            fournisseur="F", numero_commande=f"DA-{demande.pk}", numero_avis="1",
+            magasinier=user)
+        LigneReception.objects.create(
+            reception=reception, article=self.article,
+            quantite_commandee=20, quantite_annoncee=20)
+        reception.statut, reception.numero_bon = "RECUE", "BR-1"
+        reception.date_reception = timezone.now()
+        reception.save()
+        demande.refresh_from_db()
+        self.assertEqual(demande.statut, "RECUE")
