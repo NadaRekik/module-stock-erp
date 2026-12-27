@@ -1,0 +1,14 @@
+{% extends 'articles/base.html' %}
+{% block titre %}{{ titre }}{% endblock %}
+{% block contenu %}
+<h1>{{ titre }}</h1>
+<p class="text-muted">{{ reception }}, {{ reception.fournisseur }}, commande {{ reception.numero_commande }}</p>
+{% for erreur in erreurs %}<div class="alert alert-danger">{{ erreur }}</div>{% endfor %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="etape" value="{{ reception.statut }}">
+  {% include 'receptions/_lignes_form.html' with afficher_article=True %}
+  <button class="btn btn-primary" type="submit">Valider l'étape</button>
+  <a class="btn btn-secondary" href="{% url 'receptions:detail' reception.pk %}">Annuler</a>
+</form>
+{% endblock %}

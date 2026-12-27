@@ -1,0 +1,14 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Emplacements{% endblock %}
+{% block contenu %}
+<h1>Emplacements</h1>
+{% include 'receptions/_capacites.html' %}
+{% if form %}
+<h2 class="h4">Ajouter un emplacement</h2>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-primary" type="submit">Ajouter</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Réceptions{% endblock %}
+{% block contenu %}
+<h1>Réceptions</h1>
+<form class="d-flex gap-2 mb-3" method="get">
+  <select class="form-select" name="statut" aria-label="Statut">
+    <option value="">Tous les statuts</option>
+    {% for code, libelle in statuts %}<option value="{{ code }}"{% if code == statut_choisi %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-secondary" type="submit">Filtrer</button>
+  {% if est_magasinier %}<a class="btn btn-primary text-nowrap" href="{% url 'receptions:creer' %}">Nouvelle livraison</a>{% endif %}
+</form>
+<table class="table table-striped">
+  <thead><tr><th>Réception</th><th>Fournisseur</th><th>Commande</th><th>Statut</th><th>Créée le</th></tr></thead>
+  <tbody>
+    {% for r in receptions %}
+    <tr>
+      <td><a href="{% url 'receptions:detail' r.pk %}">{{ r }}</a></td>
+      <td>{{ r.fournisseur }}</td><td>{{ r.numero_commande }}</td>
+      <td>{{ r.get_statut_display }}</td><td>{{ r.date_creation|date:"d/m/Y H:i" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">Aucune réception.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

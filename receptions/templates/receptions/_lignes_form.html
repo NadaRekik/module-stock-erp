@@ -1,0 +1,13 @@
+{{ lignes.management_form }}
+{{ lignes.non_form_errors }}
+<table class="table align-top">
+  <thead><tr>{% if afficher_article %}<th>Article</th><th>Commandé</th>{% endif %}{% for champ in lignes.forms.0.visible_fields %}<th>{{ champ.label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for form in lignes %}
+    <tr>
+      {% if afficher_article %}<td>{{ form.instance.article }}</td><td>{{ form.instance.quantite_commandee|floatformat:"-3" }}</td>{% endif %}
+      {% for champ in form.visible_fields %}<td>{{ champ }}{{ champ.errors }}{% if forloop.first %}{% for cache in form.hidden_fields %}{{ cache }}{% endfor %}{{ form.non_field_errors }}{% endif %}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

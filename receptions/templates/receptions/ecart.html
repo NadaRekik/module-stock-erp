@@ -1,0 +1,16 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Déclarer l'écart{% endblock %}
+{% block contenu %}
+<h1>Déclarer l'écart de réception</h1>
+<ul>
+  {% for l in lignes %}
+  <li>{{ l.article }} : commandé {{ l.quantite_commandee|floatformat:"-3" }}, reçu {{ l.quantite_recue|floatformat:"-3" }}, {{ l.get_etat_display }}{% if l.qualite_conforme is False %}, qualité non conforme{% endif %}</li>
+  {% endfor %}
+</ul>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button class="btn btn-danger" type="submit">Déclarer et notifier le fournisseur</button>
+  <a class="btn btn-secondary" href="{% url 'receptions:detail' reception.pk %}">Annuler</a>
+</form>
+{% endblock %}
