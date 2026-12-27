@@ -1,0 +1,30 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Réapprovisionnement{% endblock %}
+{% block contenu %}
+<h1>Réapprovisionnement</h1>
+<form class="mb-3" method="post">{% csrf_token %}<button class="btn btn-primary" name="action" value="calculer">Calculer les besoins</button></form>
+<table class="table table-striped">
+  <thead><tr><th>Demande</th><th>Quantité</th><th>Statut</th><th>Fournisseur</th><th>Livraison prévue</th></tr></thead>
+  <tbody>
+    {% for d in demandes %}
+    <tr><td><a href="{% url 'operations:demande' d.pk %}">{{ d }}</a></td><td>{{ d.quantite|floatformat:"-3" }}</td><td>{{ d.get_statut_display }}</td><td>{{ d.fournisseur }}</td><td>{{ d.date_livraison_prevue|date:"d/m/Y" }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5">Aucune demande.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<h2 class="h4">Seuils</h2>
+<table class="table">
+  <thead><tr><th>Article</th><th>Stock</th><th>Minimum</th><th>À commander</th></tr></thead>
+  <tbody>
+    {% for s in seuils %}
+    <tr><td>{{ s.article }}</td><td>{{ s.article.stock_actuel|floatformat:"-3" }}</td><td>{{ s.article.seuil_minimum|floatformat:"-3" }}</td><td>{{ s.quantite_a_commander|floatformat:"-3" }}</td></tr>
+    {% empty %}
+    <tr><td colspan="4">Aucun seuil.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if est_responsable %}
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-secondary" name="action" value="seuil">Ajouter le seuil</button></form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'articles/base.html' %}
+{% block titre %}{{ inventaire }}{% endblock %}
+{% block contenu %}
+<h1>{{ inventaire }}</h1>
+<p>Statut : <strong>{{ inventaire.get_statut_display }}</strong></p>
+{% if inventaire.statut == 'EN_COURS' %}
+<form class="mb-3" method="post">{% csrf_token %}<button class="btn btn-secondary" name="action" value="generer">Générer la fiche de comptage</button></form>
+{% endif %}
+{% if saisie %}
+<form method="post">
+  {% csrf_token %}{{ formset.management_form }}{{ formset.non_form_errors }}
+  <table class="table">
+    <thead><tr><th>Article</th><th>Emplacement</th><th>Quantité comptée</th><th>Théorique</th><th>Écart</th></tr></thead>
+    <tbody>
+      {% for f in formset %}
+      <tr>
+        <td>{{ f.id }}{{ f.article }}{{ f.article.errors }}{{ f.non_field_errors }}</td>
+        <td>{{ f.emplacement }}{{ f.emplacement.errors }}</td>
+        <td>{{ f.quantite_comptee }}{{ f.quantite_comptee.errors }}</td>
+        <td>{% if f.instance.pk %}{{ f.instance.quantite_theorique|floatformat:"-3" }}{% endif %}</td>
+        <td>{% if f.instance.pk and f.instance.quantite_comptee is not None %}{{ f.instance.ecart|floatformat:"-3" }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <button class="btn btn-secondary" name="action" value="enregistrer">Enregistrer</button>
+  <button class="btn btn-primary" name="action" value="terminer">Terminer le comptage</button>
+</form>
+{% else %}
+<table class="table table-striped">
+  <thead><tr><th>Article</th><th>Emplacement</th><th>Compté</th><th>Théorique</th><th>Écart</th></tr></thead>
+  <tbody>
+    {% for l in lignes %}
+    <tr><td>{{ l.article }}</td><td>{{ l.emplacement|default_if_none:"Tous" }}</td><td>{{ l.quantite_comptee|floatformat:"-3" }}</td><td>{{ l.quantite_theorique|floatformat:"-3" }}</td><td>{{ l.ecart|floatformat:"-3" }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if inventaire.statut == 'A_VALIDER' and est_responsable %}
+<form method="post">{% csrf_token %}<button class="btn btn-success" name="action" value="valider">Valider les écarts</button></form>
+{% endif %}
+{% endif %}
+{% endblock %}
