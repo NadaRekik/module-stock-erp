@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Inventaire, LigneInventaire, Emplacement, Transfert, Seuil, DemandeAchat
+from .models import Inventaire, LigneInventaire, Seuil, DemandeAchat, Transfert
 
 class LigneInline(admin.TabularInline):
     model = LigneInventaire
@@ -27,15 +27,30 @@ class SeuilAdmin(admin.ModelAdmin):
     list_display = ("article", "minimum", "quantite_a_commander")
     actions = ["creer_demandes"]
 
+    @admin.display(description="Minimum")
+    def minimum(self, seuil):
+        return seuil.article.seuil_minimum
+
     @admin.action(description="Créer les demandes d'achat")
     def creer_demandes(self, request, queryset):
         total = 0
         for seuil in queryset:
-            stock = seuil.article.stock_actuel
             deja = DemandeAchat.objects.filter(article=seuil.article, traitee=False).exists()
-            if stock < seuil.minimum and not deja:
+            if seuil.article.seuil_atteint and not deja:
                 DemandeAchat.objects.create(article=seuil.article, quantite=seuil.quantite_a_commander)
                 total += 1
         self.message_user(request, f"{total} demande(s) créée(s).")
 
-admin.site.register([Emplacement, Transfert, DemandeAchat])
+admin.site.register(DemandeAchat)
+
+
+@admin.register(Transfert)
+class TransfertAdmin(admin.ModelAdmin):
+    list_display = ("date", "article", "source", "destination", "quantite")
+
+    # Un transfert enregistré ne se modifie pas et ne se supprime pas.
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
