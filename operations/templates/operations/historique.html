@@ -1,0 +1,8 @@
+<h2 class="h5 mt-4">Historique</h2>
+<ul class="list-group">
+  {% for h in historique %}
+  <li class="list-group-item">{{ h.date|date:"d/m/Y H:i" }} · {{ h.utilisateur }} · {{ h.action }}</li>
+  {% empty %}
+  <li class="list-group-item">Aucune action enregistrée.</li>
+  {% endfor %}
+</ul>

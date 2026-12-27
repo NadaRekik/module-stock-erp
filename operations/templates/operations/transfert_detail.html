@@ -5,20 +5,21 @@
 <p>Lot : {{ transfert.lot|default_if_none:"aucun" }}<br>
    Quantité : {{ transfert.quantite|floatformat:"-3" }}<br>
    {% if transfert.quantite_recue is not None %}Reçue : {{ transfert.quantite_recue|floatformat:"-3" }}<br>{% endif %}
-   Statut : <strong>{{ transfert.get_statut_display }}</strong></p>
+   Statut : {% include "operations/badge.html" with code=transfert.statut libelle=transfert.get_statut_display %}</p>
 {% if transfert.statut == 'A_VALIDER' %}
 <form method="post">
   {% csrf_token %}
   {% if est_responsable %}
     {{ quantite_form.as_p }}
-    <button class="btn btn-primary" name="action" value="valider">Valider et envoyer</button>
+    <button class="btn btn-primary" name="action" value="valider" onclick="return confirm('Envoyer ce transfert ?')">Valider et envoyer</button>
   {% endif %}
-  <button class="btn btn-outline-danger" name="action" value="annuler">Annuler le transfert</button>
+  <button class="btn btn-outline-danger" name="action" value="annuler" onclick="return confirm('Annuler ce transfert ?')">Annuler le transfert</button>
 </form>
 {% elif transfert.statut == 'EN_TRANSIT' %}
 <form method="post">
   {% csrf_token %}{{ reception_form.as_p }}
-  <button class="btn btn-primary" name="action" value="recevoir">Confirmer la réception</button>
+  <button class="btn btn-primary" name="action" value="recevoir" onclick="return confirm('Confirmer la réception ?')">Confirmer la réception</button>
 </form>
 {% endif %}
+{% include "operations/historique.html" %}
 {% endblock %}

@@ -4,10 +4,12 @@ from django.core.exceptions import ValidationError
 from articles.permissions import est_responsable
 
 from . import services
-from .models import DemandeAchat, Inventaire, LigneInventaire, Seuil, Transfert
+from .models import (
+    DemandeAchat, Historique, Inventaire, LigneInventaire, Seuil, Transfert,
+)
 
 
-def _appliquer(modeladmin, request, queryset, fonction, reserve=False):
+def _appliquer(modeladmin, request, queryset, action, fonction, reserve=False):
     if reserve and not est_responsable(request.user):
         modeladmin.message_user(request, "Réservé au responsable.", messages.ERROR)
         return
@@ -15,6 +17,7 @@ def _appliquer(modeladmin, request, queryset, fonction, reserve=False):
     for objet in queryset:
         try:
             fonction(objet)
+            Historique.tracer(request.user, objet, action)
             reussis += 1
         except ValidationError as erreur:
             modeladmin.message_user(
@@ -50,15 +53,15 @@ class InventaireAdmin(admin.ModelAdmin):
 
     @admin.action(description="1. Générer la fiche de comptage")
     def generer(self, request, queryset):
-        _appliquer(self, request, queryset, services.generer_fiche)
+        _appliquer(self, request, queryset, "Fiche générée.", services.generer_fiche)
 
     @admin.action(description="2. Terminer le comptage")
     def terminer(self, request, queryset):
-        _appliquer(self, request, queryset, services.terminer_comptage)
+        _appliquer(self, request, queryset, "Comptage terminé.", services.terminer_comptage)
 
     @admin.action(description="3. Valider les écarts (responsable)")
     def valider(self, request, queryset):
-        _appliquer(self, request, queryset, services.valider_ecarts, reserve=True)
+        _appliquer(self, request, queryset, "Écarts validés.", services.valider_ecarts, reserve=True)
 
 
 @admin.register(Transfert)
@@ -81,15 +84,15 @@ class TransfertAdmin(admin.ModelAdmin):
 
     @admin.action(description="1. Valider et envoyer (responsable)")
     def valider(self, request, queryset):
-        _appliquer(self, request, queryset, services.valider_transfert, reserve=True)
+        _appliquer(self, request, queryset, "Transfert envoyé : en transit.", services.valider_transfert, reserve=True)
 
     @admin.action(description="2. Confirmer la réception")
     def recevoir(self, request, queryset):
-        _appliquer(self, request, queryset, services.recevoir_transfert)
+        _appliquer(self, request, queryset, "Réception confirmée.", services.recevoir_transfert)
 
     @admin.action(description="Annuler")
     def annuler(self, request, queryset):
-        _appliquer(self, request, queryset, services.annuler_transfert)
+        _appliquer(self, request, queryset, "Transfert annulé.", services.annuler_transfert)
 
 
 @admin.register(Seuil)
@@ -122,14 +125,14 @@ class DemandeAchatAdmin(admin.ModelAdmin):
 
     @admin.action(description="Valider et envoyer (responsable)")
     def valider(self, request, queryset):
-        _appliquer(self, request, queryset,
+        _appliquer(self, request, queryset, "Commande envoyée au fournisseur.",
                    lambda d: services.decider_proposition(d, True), reserve=True)
 
     @admin.action(description="Refuser (responsable)")
     def refuser(self, request, queryset):
-        _appliquer(self, request, queryset,
+        _appliquer(self, request, queryset, "Proposition refusée.",
                    lambda d: services.decider_proposition(d, False), reserve=True)
 
     @admin.action(description="Relancer le fournisseur")
     def relancer(self, request, queryset):
-        _appliquer(self, request, queryset, services.relancer)
+        _appliquer(self, request, queryset, "Fournisseur relancé.", services.relancer)
