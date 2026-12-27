@@ -13,6 +13,9 @@
     <a class="nav-link" href="{% url 'receptions:rangement_liste' %}">Mise en stock</a>
     <a class="nav-link" href="{% url 'receptions:emplacement_liste' %}">Emplacements</a>
     <a class="nav-link" href="{% url 'receptions:mouvement_liste' %}">Mouvements</a>
+    <a class="nav-link" href="{% url 'operations:inventaires' %}">Inventaires</a>
+    <a class="nav-link" href="{% url 'operations:transferts' %}">Transferts</a>
+    <a class="nav-link" href="{% url 'operations:reappro' %}">Réapprovisionnement</a>
   </nav>
   {% for message in messages %}
     <div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %}">{{ message }}</div>

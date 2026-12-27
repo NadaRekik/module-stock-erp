@@ -1,0 +1,21 @@
+{% extends 'articles/base.html' %}
+{% block titre %}{{ demande }}{% endblock %}
+{% block contenu %}
+<h1>{{ demande }}</h1>
+<p>Article : {{ demande.article }}<br>
+   Quantité : {{ demande.quantite|floatformat:"-3" }}<br>
+   Statut : <strong>{{ demande.get_statut_display }}</strong>
+   {% if demande.fournisseur %}<br>Fournisseur : {{ demande.fournisseur }}{% endif %}
+   {% if demande.date_livraison_prevue %}<br>Livraison prévue : {{ demande.date_livraison_prevue|date:"d/m/Y" }}{% endif %}
+   {% if demande.date_relance %}<br>Relancé le {{ demande.date_relance|date:"d/m/Y" }}{% endif %}</p>
+{% if est_responsable and demande.statut == 'PROPOSEE' %}
+<form method="post">
+  {% csrf_token %}{{ form.as_p }}
+  <button class="btn btn-primary" name="action" value="valider">Valider et envoyer</button>
+  <button class="btn btn-outline-danger" name="action" value="refuser" formnovalidate>Refuser</button>
+</form>
+{% elif demande.statut == 'COMMANDEE' %}
+<p>À la réception, saisissez <strong>DA-{{ demande.pk }}</strong> comme numéro de commande.</p>
+{% if est_responsable %}<form method="post">{% csrf_token %}<button class="btn btn-warning" name="action" value="relancer">Relancer le fournisseur</button></form>{% endif %}
+{% endif %}
+{% endblock %}

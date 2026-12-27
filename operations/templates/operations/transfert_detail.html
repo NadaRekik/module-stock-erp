@@ -1,0 +1,24 @@
+{% extends 'articles/base.html' %}
+{% block titre %}{{ transfert }}{% endblock %}
+{% block contenu %}
+<h1>{{ transfert }}</h1>
+<p>Lot : {{ transfert.lot|default_if_none:"aucun" }}<br>
+   Quantité : {{ transfert.quantite|floatformat:"-3" }}<br>
+   {% if transfert.quantite_recue is not None %}Reçue : {{ transfert.quantite_recue|floatformat:"-3" }}<br>{% endif %}
+   Statut : <strong>{{ transfert.get_statut_display }}</strong></p>
+{% if transfert.statut == 'A_VALIDER' %}
+<form method="post">
+  {% csrf_token %}
+  {% if est_responsable %}
+    {{ quantite_form.as_p }}
+    <button class="btn btn-primary" name="action" value="valider">Valider et envoyer</button>
+  {% endif %}
+  <button class="btn btn-outline-danger" name="action" value="annuler">Annuler le transfert</button>
+</form>
+{% elif transfert.statut == 'EN_TRANSIT' %}
+<form method="post">
+  {% csrf_token %}{{ reception_form.as_p }}
+  <button class="btn btn-primary" name="action" value="recevoir">Confirmer la réception</button>
+</form>
+{% endif %}
+{% endblock %}

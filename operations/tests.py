@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from articles.models import Article
@@ -89,3 +90,45 @@ class OperationsTests(TestCase):
         reception.save()
         demande.refresh_from_db()
         self.assertEqual(demande.statut, "RECUE")
+
+    def test_pages_web(self):
+        self.client.force_login(User.objects.create_superuser("chef", "c@c.tn", "x"))
+        for nom in ("inventaires", "transferts", "transfert_creer", "reappro"):
+            self.assertEqual(self.client.get(reverse(f"operations:{nom}")).status_code, 200)
+
+        inventaire = Inventaire.objects.create()
+        url = reverse("operations:inventaire", args=[inventaire.pk])
+        self.client.post(url, {"action": "generer"})
+        ligne = inventaire.lignes.get()
+        donnees = {
+            "lignes-TOTAL_FORMS": "2", "lignes-INITIAL_FORMS": "1",
+            "lignes-0-id": ligne.pk, "lignes-0-article": self.article.pk,
+            "lignes-0-emplacement": self.a.pk, "lignes-0-quantite_comptee": "10",
+            "action": "terminer",
+        }
+        self.assertContains(self.client.get(url), "Terminer le comptage")
+        self.client.post(url, donnees)
+        inventaire.refresh_from_db()
+        self.assertEqual(inventaire.statut, "CLOTURE")
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+        transfert = self.transfert(4)
+        url = reverse("operations:transfert", args=[transfert.pk])
+        self.client.post(url, {"action": "valider", "quantite": "50"})
+        transfert.refresh_from_db()
+        self.assertEqual((transfert.statut, transfert.quantite), ("A_VALIDER", 4))
+        self.client.post(url, {"action": "valider", "quantite": "4"})
+        self.client.post(url, {"action": "recevoir", "quantite_recue": "4"})
+        self.assertEqual(self.stock(self.b), 4)
+
+        demande = DemandeAchat.objects.create(article=self.article, quantite=5)
+        url = reverse("operations:demande", args=[demande.pk])
+        self.assertContains(self.client.get(url), "Valider et envoyer")
+        self.client.post(url, {"action": "valider", "quantite": "5", "fournisseur": "F",
+                               "date_livraison_prevue": "2030-01-01"})
+        demande.refresh_from_db()
+        self.assertEqual(demande.statut, "COMMANDEE")
+
+    def test_pages_protegees(self):
+        self.client.force_login(User.objects.create(username="simple"))
+        self.assertEqual(self.client.get(reverse("operations:transferts")).status_code, 403)

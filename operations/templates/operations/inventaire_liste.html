@@ -1,0 +1,16 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Inventaires{% endblock %}
+{% block contenu %}
+<h1>Inventaires</h1>
+<form class="mb-3" method="post">{% csrf_token %}<button class="btn btn-primary">Nouvel inventaire</button></form>
+<table class="table table-striped">
+  <thead><tr><th>Inventaire</th><th>Date</th><th>Statut</th></tr></thead>
+  <tbody>
+    {% for i in inventaires %}
+    <tr><td><a href="{% url 'operations:inventaire' i.pk %}">{{ i }}</a></td><td>{{ i.date|date:"d/m/Y" }}</td><td>{{ i.get_statut_display }}</td></tr>
+    {% empty %}
+    <tr><td colspan="3">Aucun inventaire.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
