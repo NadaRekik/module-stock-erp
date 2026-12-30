@@ -1,0 +1,38 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Ajustements{% endblock %}
+{% block contenu %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Ajustements, casse et rebut</h1>
+  <a class="btn btn-primary" href="{% url 'lots:ajustement_creer' %}">Nouvel ajustement</a>
+</div>
+<table class="table">
+  <thead>
+    <tr><th>Date</th><th>Article</th><th>Lot</th><th>Type</th><th>Quantité</th>
+        <th>Motif</th><th>Statut</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for a in ajustements %}
+    <tr class="{% if a.statut == 'EN_ATTENTE' %}table-warning{% elif a.statut == 'REFUSE' %}table-secondary{% endif %}">
+      <td>{{ a.date_demande|date:"d/m/Y H:i" }}</td>
+      <td>{{ a.article }}</td>
+      <td>{{ a.lot.numero_lot|default:"—" }}</td>
+      <td>{{ a.get_type_ajustement_display }}</td>
+      <td>{% if a.sens == 'MOINS' %}−{% else %}+{% endif %}{{ a.quantite }}</td>
+      <td>{{ a.motif }}</td>
+      <td>{{ a.get_statut_display }}</td>
+      <td>
+        {% if a.statut == 'EN_ATTENTE' and peut_valider %}
+        <form method="post" action="{% url 'lots:ajustement_decider' a.pk %}" class="d-inline">
+          {% csrf_token %}
+          <button class="btn btn-sm btn-success" name="decision" value="valider">Valider</button>
+          <button class="btn btn-sm btn-outline-danger" name="decision" value="refuser">Refuser</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="8">Aucun ajustement.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
