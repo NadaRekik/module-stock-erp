@@ -1,0 +1,23 @@
+{% extends 'articles/base.html' %}
+{% block titre %}Alertes de péremption{% endblock %}
+{% block contenu %}
+<h1 class="h3">Alertes de péremption</h1>
+<p class="text-muted">Lots encore en stock, périmés ou qui périment dans les {{ jours }} prochains jours.</p>
+<table class="table">
+  <thead><tr><th>Article</th><th>Lot</th><th>Péremption</th><th>Quantité</th><th>État</th></tr></thead>
+  <tbody>
+    {% for lot in lots %}
+    <tr class="{% if lot.statut == 'perime' %}table-danger{% else %}table-warning{% endif %}">
+      <td>{{ lot.article }}</td>
+      <td>{{ lot.numero_lot }}</td>
+      <td>{{ lot.date_peremption|date:"d/m/Y" }}</td>
+      <td>{{ lot.quantite }}</td>
+      <td>{% if lot.statut == 'perime' %}Périmé{% else %}Bientôt périmé{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">Aucune alerte.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<a href="{% url 'lots:liste' %}">← Retour aux lots</a>
+{% endblock %}
