@@ -25,4 +25,5 @@ urlpatterns = [
     path('receptions/', include('receptions.urls')),
     path('sorties/', include('sorties.urls')),
     path('configuration/', include('configuration.urls')),
+    path('lots/', include('lots.urls')),
 ]
